@@ -64,6 +64,45 @@ By the end, you will have seen a complete path from specification to running sof
 
 ---
 
+## Roadmap
+
+### Setup
+
+- [ ] Create account and set up [Neon](https://neon.com) for the PostgreSQL database
+- [ ] Create account and set up [fly.io](https://fly.io) for application hosting
+- [ ] Create account, activate [Google Cloud Console](https://console.cloud.google.com) and configure Google Auth Platform Client
+- [ ] Bootstrap the project from [vaadin-jooq-template](https://github.com/martinellich/vaadin-jooq-template) or generate it with [vaadin-jooq-archetype](https://github.com/martinellich/vaadin-jooq-archetype)
+
+### Phase 1 — Inception
+
+- [ ] Define the Business Requirements Catalog
+- [ ] Align stakeholders on scope and goals
+- [ ] Plan the test strategy
+- [ ] Run quick iterations and collect early feedback
+
+### Phase 2 — Elaboration
+
+- [ ] Create Business Use Case Diagrams
+- [ ] Define the Entity Model
+- [ ] Create System Use Case Diagrams with business validation
+- [ ] Develop test cases
+
+### Phase 3 — Construction
+
+- [ ] Write detailed System Use Case Specifications
+- [ ] Generate application code with AI agent
+- [ ] Implement unit and integration tests
+- [ ] Developer review and iterative refinement
+
+### Phase 4 — Transition
+
+- [ ] User acceptance testing
+- [ ] Continuous delivery and stakeholder feedback integration
+- [ ] Production optimization
+- [ ] Continuous improvement
+
+---
+
 ## Tech Stack
 
 | Concern | Technology |
