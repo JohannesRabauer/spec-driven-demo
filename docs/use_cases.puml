@@ -1,0 +1,45 @@
+@startuml Use Cases Overview
+left to right direction
+
+actor "Organizer" as organizer
+actor "Facilitator" as facilitator
+actor "Participant" as participant
+actor "Viewer" as viewer
+
+rectangle "Meeting & Workshop Management System" {
+    usecase "UC-001\nCreate Meeting Template" as UC001
+    usecase "UC-002\nEdit Meeting Template" as UC002
+    usecase "UC-003\nCreate Meeting from Template" as UC003
+    usecase "UC-004\nSchedule a Meeting" as UC004
+    usecase "UC-005\nInvite Participants" as UC005
+    usecase "UC-006\nStart and Run Live Meeting" as UC006
+    usecase "UC-007\nTrack Agenda Item Timer" as UC007
+    usecase "UC-008\nMark Agenda Item Status" as UC008
+    usecase "UC-009\nTake Meeting Notes" as UC009
+    usecase "UC-010\nRecord Meeting Outcomes" as UC010
+    usecase "UC-011\nView Meeting Summary" as UC011
+    usecase "UC-012\nAccess Public Agenda" as UC012
+}
+
+organizer --> UC001
+organizer --> UC002
+organizer --> UC003
+organizer --> UC004
+organizer --> UC005
+organizer --> UC010
+
+facilitator --> UC006
+facilitator --> UC007
+facilitator --> UC008
+
+participant --> UC009
+participant --> UC011
+
+viewer --> UC012
+
+UC006 .> UC007 : <<include>>
+
+note "No login required" as N1
+N1 .. UC012
+
+@enduml
