@@ -1,18 +1,17 @@
-create domain username as varchar(100);
+CREATE SEQUENCE user_seq START WITH 1 INCREMENT BY 1 CACHE 50;
 
-create table "user"
+CREATE TABLE "user"
 (
-    username        username     not null primary key,
-    first_name      varchar(100) not null,
-    last_name       varchar(100) not null,
-    hashed_password varchar      not null,
-    picture         bytea
+    id            BIGINT DEFAULT nextval('user_seq') PRIMARY KEY,
+    email         VARCHAR(100) NOT NULL UNIQUE,
+    display_name  VARCHAR(100) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at    TIMESTAMP    NOT NULL
 );
 
-create table user_role
+CREATE TABLE user_role
 (
-    username username     not null,
-    role     varchar(100) not null,
-
-    primary key (username, role)
+    user_id BIGINT       NOT NULL REFERENCES "user" (id),
+    role    VARCHAR(100) NOT NULL,
+    PRIMARY KEY (user_id, role)
 );
