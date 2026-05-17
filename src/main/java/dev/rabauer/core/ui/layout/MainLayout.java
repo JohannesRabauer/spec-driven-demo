@@ -3,6 +3,7 @@ package dev.rabauer.core.ui.layout;
 import dev.rabauer.core.security.SecurityContext;
 import dev.rabauer.core.ui.UserView;
 import dev.rabauer.greeting.ui.HelloWorldView;
+import dev.rabauer.meeting.ui.MeetingTemplateView;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
@@ -77,6 +78,10 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
 			nav.addItem(new SideNavItem(getTranslation("view.hello.world.title"), HelloWorldView.class,
 					VaadinIcon.GLOBE.create()));
 		}
+		if (accessAnnotationChecker.hasAccess(MeetingTemplateView.class)) {
+			nav.addItem(new SideNavItem(getTranslation("view.meeting.templates.title"), MeetingTemplateView.class,
+					VaadinIcon.CALENDAR.create()));
+		}
 		if (accessAnnotationChecker.hasAccess(UserView.class)) {
 			nav.addItem(new SideNavItem(getTranslation("view.users.title"), UserView.class, VaadinIcon.USER.create()));
 		}
@@ -109,11 +114,7 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
 		if (optionalUserRecord.isPresent()) {
 			var user = optionalUserRecord.get();
 
-			var avatar = new Avatar("%s %s".formatted(user.getFirstName(), user.getLastName()));
-			avatar.setImageHandler(downloadEvent -> {
-				downloadEvent.setFileName("profile-pic.jpg");
-				downloadEvent.getOutputStream().write(user.getPicture());
-			});
+			var avatar = new Avatar(user.getDisplayName());
 			avatar.setThemeName("xsmall");
 			avatar.getElement().setAttribute("tabindex", "-1");
 
@@ -124,7 +125,7 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
 
 			var div = new Div();
 			div.add(avatar);
-			div.add("%s %s".formatted(user.getFirstName(), user.getLastName()));
+			div.add(user.getDisplayName());
 			div.add(LumoIcon.DROPDOWN.create());
 			div.addClassNames(LumoUtility.Display.FLEX, LumoUtility.AlignItems.CENTER, LumoUtility.Gap.SMALL);
 			userName.add(div);

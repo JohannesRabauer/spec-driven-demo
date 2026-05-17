@@ -24,7 +24,7 @@ public class SecurityContext {
 	public Optional<UserRecord> getLoggedInUser() {
 		var authentication = SecurityContextHolder.getContext().getAuthentication();
 		if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt) {
-			return userDAO.findById(jwt.getSubject());
+			return userDAO.findByEmail(jwt.getSubject());
 		}
 		return Optional.empty();
 	}

@@ -20,30 +20,40 @@ import static org.jooq.impl.DSL.multiset;
 import static org.jooq.impl.DSL.select;
 
 @Repository
-public class UserDAO extends JooqDAO<User, UserRecord, String> {
+public class UserDAO extends JooqDAO<User, UserRecord, Long> {
 
 	public UserDAO(DSLContext dslContext) {
 		super(dslContext, USER);
 	}
 
-	public Optional<UserWithRoles> findUserWithRolesByUsername(String username) {
+	public Optional<UserRecord> findByEmail(String email) {
+		return dslContext.selectFrom(USER).where(USER.EMAIL.eq(email)).fetchOptional();
+	}
+
+	public Optional<UserWithRoles> findUserWithRolesByEmail(String email) {
 		return dslContext
 			.select(USER,
-					multiset(select(USER_ROLE.ROLE).from(USER_ROLE).where(USER_ROLE.USERNAME.eq(USER.USERNAME)))
+					multiset(select(USER_ROLE.ROLE).from(USER_ROLE).where(USER_ROLE.USER_ID.eq(USER.ID)))
 						.convertFrom(r -> r.map(Record1::value1)))
 			.from(USER)
-			.where(USER.USERNAME.eq(username))
+			.where(USER.EMAIL.eq(email))
 			.fetchOptional(mapping(UserWithRoles::new));
 	}
 
-	public List<UserRoleRecord> findRolesByUsername(String username) {
-		return dslContext.selectFrom(USER_ROLE).where(USER_ROLE.USERNAME.eq(username)).fetch();
+	public Optional<UserWithRoles> findUserWithRolesById(Long id) {
+		return dslContext
+			.select(USER,
+					multiset(select(USER_ROLE.ROLE).from(USER_ROLE).where(USER_ROLE.USER_ID.eq(USER.ID)))
+						.convertFrom(r -> r.map(Record1::value1)))
+			.from(USER)
+			.where(USER.ID.eq(id))
+			.fetchOptional(mapping(UserWithRoles::new));
 	}
 
 	public List<UserWithRoles> findAllUserWithRoles(int offset, int limit, List<OrderField<?>> orderFields) {
 		return dslContext
 			.select(USER,
-					multiset(select(USER_ROLE.ROLE).from(USER_ROLE).where(USER_ROLE.USERNAME.eq(USER.USERNAME)))
+					multiset(select(USER_ROLE.ROLE).from(USER_ROLE).where(USER_ROLE.USER_ID.eq(USER.ID)))
 						.convertFrom(r -> r.map(Record1::value1)))
 			.from(USER)
 			.orderBy(orderFields)
@@ -58,21 +68,19 @@ public class UserDAO extends JooqDAO<User, UserRecord, String> {
 		dslContext.attach(user);
 		user.store();
 
-		// First delete all assigned roles
-		dslContext.deleteFrom(USER_ROLE).where(USER_ROLE.USERNAME.eq(user.getUsername())).execute();
+		dslContext.deleteFrom(USER_ROLE).where(USER_ROLE.USER_ID.eq(user.getId())).execute();
 
-		// Then add all roles
 		for (var role : userWithRoles.getRoles()) {
-			var userRole = new UserRoleRecord(user.getUsername(), role);
+			var userRole = new UserRoleRecord(user.getId(), role);
 			dslContext.attach(userRole);
 			userRole.store();
 		}
 	}
 
 	@Transactional
-	public void deleteUserAndRolesByUsername(String username) {
-		dslContext.deleteFrom(USER_ROLE).where(USER_ROLE.USERNAME.eq(username)).execute();
-		dslContext.deleteFrom(USER).where(USER.USERNAME.eq(username)).execute();
+	public void deleteUserAndRolesById(Long id) {
+		dslContext.deleteFrom(USER_ROLE).where(USER_ROLE.USER_ID.eq(id)).execute();
+		dslContext.deleteFrom(USER).where(USER.ID.eq(id)).execute();
 	}
 
 }

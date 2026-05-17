@@ -36,7 +36,7 @@ import static dev.rabauer.db.tables.User.USER;
 
 @RolesAllowed(Role.ADMIN)
 @Route(value = "users")
-public class UserView extends Div implements HasUrlParameter<String>, HasDynamicTitle {
+public class UserView extends Div implements HasUrlParameter<Long>, HasDynamicTitle {
 
 	private final transient UserDAO userDAO;
 
@@ -50,7 +50,7 @@ public class UserView extends Div implements HasUrlParameter<String>, HasDynamic
 
 	private final Binder<UserWithRoles> binder = new Binder<>();
 
-	private final TextField usernameField = new TextField(getTranslation("user.field.username"));
+	private final TextField emailField = new TextField(getTranslation("user.field.email"));
 
 	@Nullable private transient UserWithRoles user;
 
@@ -75,9 +75,9 @@ public class UserView extends Div implements HasUrlParameter<String>, HasDynamic
 	}
 
 	@Override
-	public void setParameter(BeforeEvent beforeEvent, @Nullable @OptionalParameter String username) {
-		if (username != null) {
-			userDAO.findUserWithRolesByUsername(username).ifPresent(userRecord -> user = userRecord);
+	public void setParameter(BeforeEvent beforeEvent, @Nullable @OptionalParameter Long id) {
+		if (id != null) {
+			userDAO.findUserWithRolesById(id).ifPresent(userRecord -> user = userRecord);
 		}
 		else {
 			user = null;
@@ -85,30 +85,24 @@ public class UserView extends Div implements HasUrlParameter<String>, HasDynamic
 		binder.readBean(user);
 		grid.select(user);
 
-		if (user != null && user.getUser().getUsername() != null) {
-			usernameField.setReadOnly(true);
+		if (user != null && user.getUser().getId() != null) {
+			emailField.setReadOnly(true);
 		}
 	}
 
 	private VerticalLayout createGrid() {
-		// Configure Grid
 		grid.setSizeFull();
 		grid.addThemeVariants(GridVariant.LUMO_NO_BORDER);
 
-		var usernameColumn = grid.addColumn(u -> u.getUser().getUsername())
-			.setHeader(getTranslation("user.field.username"))
+		var emailColumn = grid.addColumn(u -> u.getUser().getEmail())
+			.setHeader(getTranslation("user.field.email"))
 			.setSortable(true)
-			.setSortProperty(USER.USERNAME.getName())
+			.setSortProperty(USER.EMAIL.getName())
 			.setAutoWidth(true);
-		grid.addColumn(u -> u.getUser().getFirstName())
-			.setHeader(getTranslation("user.field.first.name"))
+		grid.addColumn(u -> u.getUser().getDisplayName())
+			.setHeader(getTranslation("user.field.display.name"))
 			.setSortable(true)
-			.setSortProperty(USER.FIRST_NAME.getName())
-			.setAutoWidth(true);
-		grid.addColumn(u -> u.getUser().getLastName())
-			.setHeader(getTranslation("user.field.last.name"))
-			.setSortable(true)
-			.setSortProperty(USER.LAST_NAME.getName())
+			.setSortProperty(USER.DISPLAY_NAME.getName())
 			.setAutoWidth(true);
 		grid.addColumn(u -> String.join(", ", u.getRoles()))
 			.setHeader(getTranslation("user.field.roles"))
@@ -119,9 +113,9 @@ public class UserView extends Div implements HasUrlParameter<String>, HasDynamic
 		grid.addComponentColumn(u -> {
 			var deleteIcon = LineAwesomeIcon.TRASH_SOLID.create();
 			deleteIcon.addClickListener(_ -> new ConfirmDialog(getTranslation("notification.user.deleted.confirm"),
-					getTranslation("notification.user.deleted.confirm.message", u.getUser().getUsername()),
+					getTranslation("notification.user.deleted.confirm.message", u.getUser().getEmail()),
 					getTranslation("action.delete"), confirmEvent -> {
-						userDAO.deleteUserAndRolesByUsername(u.getUser().getUsername());
+						userDAO.deleteUserAndRolesById(u.getUser().getId());
 						clearForm();
 						refreshGrid();
 					}, getTranslation("action.cancel"), cancelEvent -> {
@@ -130,15 +124,14 @@ public class UserView extends Div implements HasUrlParameter<String>, HasDynamic
 			return deleteIcon;
 		}).setTextAlign(ColumnTextAlign.END).setHeader(addIcon).setKey("actions");
 
-		grid.sort(GridSortOrder.asc(usernameColumn).build());
+		grid.sort(GridSortOrder.asc(emailColumn).build());
 		grid.setItems(query -> userDAO
 			.findAllUserWithRoles(query.getOffset(), query.getLimit(), VaadinJooqUtil.orderFields(USER, query))
 			.stream());
 
-		// when a row is selected or deselected, populate form
 		grid.asSingleSelect().addValueChangeListener(event -> {
 			if (event.getValue() != null) {
-				UI.getCurrent().navigate(UserView.class, event.getValue().getUser().getUsername());
+				UI.getCurrent().navigate(UserView.class, event.getValue().getUser().getId());
 			}
 			else {
 				clearForm();
@@ -153,7 +146,7 @@ public class UserView extends Div implements HasUrlParameter<String>, HasDynamic
 	}
 
 	private void clearForm() {
-		usernameField.setReadOnly(false);
+		emailField.setReadOnly(false);
 		user = new UserWithRoles();
 		binder.readBean(user);
 	}
@@ -161,25 +154,18 @@ public class UserView extends Div implements HasUrlParameter<String>, HasDynamic
 	private VerticalLayout createForm() {
 		var formLayout = new FormLayout();
 
-		binder.forField(usernameField)
-			.asRequired()
-			.bind(u -> u.getUser().getUsername(), (u, s) -> u.getUser().setUsername(s));
+		binder.forField(emailField).asRequired().bind(u -> u.getUser().getEmail(), (u, s) -> u.getUser().setEmail(s));
 
-		var firstNameField = new TextField(getTranslation("user.field.first.name"));
-		binder.forField(firstNameField)
+		var displayNameField = new TextField(getTranslation("user.field.display.name"));
+		binder.forField(displayNameField)
 			.asRequired()
-			.bind(u -> u.getUser().getFirstName(), (u, s) -> u.getUser().setFirstName(s));
-
-		var lastNameField = new TextField(getTranslation("user.field.last.name"));
-		binder.forField(lastNameField)
-			.asRequired()
-			.bind(u -> u.getUser().getLastName(), (u, s) -> u.getUser().setLastName(s));
+			.bind(u -> u.getUser().getDisplayName(), (u, s) -> u.getUser().setDisplayName(s));
 
 		var passwordField = new PasswordField(getTranslation("user.field.password"));
 		binder.forField(passwordField).asRequired().bind(_ -> "", (u, s) -> {
 			String encoded = passwordEncoder.encode(s);
 			if (encoded != null) {
-				u.getUser().setHashedPassword(encoded);
+				u.getUser().setPasswordHash(encoded);
 			}
 		});
 
@@ -188,7 +174,7 @@ public class UserView extends Div implements HasUrlParameter<String>, HasDynamic
 
 		roleMultiSelect.setItems(Set.of(Role.ADMIN, Role.USER));
 
-		formLayout.add(usernameField, firstNameField, lastNameField, passwordField, roleMultiSelect);
+		formLayout.add(emailField, displayNameField, passwordField, roleMultiSelect);
 
 		var buttons = createButtonLayout();
 
